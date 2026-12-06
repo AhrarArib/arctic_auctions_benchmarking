@@ -6,11 +6,11 @@ build-backend = "setuptools.build_meta"
 name = "arctic-auctions"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["numpy", "matplotlib>=3.6"]
+dependencies = ["numpy", "matplotlib>=3.6", "gurobipy>=14"]
 
 [project.optional-dependencies]
 test = ["pytest"]
-notebook = ["ipykernel"]
+notebook = ["ipykernel", "nbformat", "plotly"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

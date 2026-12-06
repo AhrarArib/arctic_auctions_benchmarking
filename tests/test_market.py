@@ -35,6 +35,12 @@ def test_market_copies_inputs_and_blocks_array_writes() -> None:
             array.flat[0] = 0
 
 
+def test_market_accepts_a_bidder_and_good_with_no_positive_valuations() -> None:
+    market = Market([10, 20], [[0, 0], [0, 5]], [2, 3])
+
+    np.testing.assert_array_equal(market.valuations, [[0, 0], [0, 5]])
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
@@ -47,8 +53,6 @@ def test_market_copies_inputs_and_blocks_array_writes() -> None:
         ("budgets", [0, 20], "strictly positive"),
         ("supplies", [1, -2], "strictly positive"),
         ("valuations", [[-2, 3], [4, 5]], "nonnegative"),
-        ("valuations", [[0, 0], [4, 5]], "each bidder"),
-        ("valuations", [[0, 3], [0, 5]], "each good"),
         ("budgets", [np.inf, 20], "finite values"),
         ("supplies", [1, np.nan], "finite values"),
         ("valuations", [[2, np.nan], [4, 5]], "finite values"),

@@ -47,9 +47,8 @@ class Market:
     available quantity, expressed in its original units.
 
     Baldwin, Klemperer and Lock (2026, Section 2, Assumption 1) treat
-    independent bids as bidders and assume every bidder and good has
-    at least one positive valuation. This model requires positive budgets.
-    Gao and Kroer (2020, Section 4) model unspent budget as solution slack.
+    independent bids as bidders. This model allows buyers to value no goods
+    and goods to be valued by no buyers. Budgets must be strictly positive.
     """
 
     budgets: NDArray[np.float64]
@@ -83,10 +82,6 @@ class Market:
             raise ValueError("supplies must be strictly positive")
         if (valuation_array < 0).any():
             raise ValueError("valuations must be nonnegative")
-        if not valuation_array.any(axis=1).all():
-            raise ValueError("each bidder must value at least one good positively")
-        if not valuation_array.any(axis=0).all():
-            raise ValueError("each good must be valued positively by at least one bidder")
 
         budget_array.setflags(write=False)
         valuation_array.setflags(write=False)
