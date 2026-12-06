@@ -1,0 +1,6 @@
+/.venv/
+/outputs/
+.pytest_cache/
+.ipynb_checkpoints/
+__pycache__/
+*.egg-info/
