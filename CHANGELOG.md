@@ -1,5 +1,33 @@
 # Development notes
 
+## 7 December 2026
+
+- Reviewed the paired original and monetary-scaled 250-run grids. Every
+  unscaled validation failure was a five-good market with a budget-balance
+  residual above 1e-6. The original and scaled maximum residuals were
+  6.55e-5 and 1.24e-7. The same scaling factor applies to budgets and
+  valuations. Dividing returned prices and cash by that factor gives the
+  validator quantities in the original units.
+- Completed the 11 × 11 dense grid at three seeds per cell. All 363 runs
+  passed at the existing threshold. Gurobi used 180.46 s and model building
+  took 39.78 s across measured attempts. The largest residual was 4.30e-7.
+  At 1,000 buyers and 100 goods, median build and solve times were 0.718 s
+  and 3.894 s.
+- Added resumable, resource-limited stress runs and separate CSV and JSON
+  records. Of the 30 planned stress configurations under the 1 GB cap,
+  19 ran and 11 were skipped after memory estimates. Gurobi reported
+  `OPTIMAL` on all attempted cases. Independent validation passed 18.
+  At 20,000 × 5, the budget residual exceeded tolerance. At 20,000 × 10,
+  it passed with a 3.49e-8 maximum residual, a 2.92 s build, a 10.56 s solve
+  and a measured 0.504 GB worker peak.
+- Ran a separate 50,000 × 5 probe at a 1.25 GB memory cap. It completed with
+  `OPTIMAL` in 17.14 s after a 3.72 s model build and peaked at 0.783 GB.
+  Its 1.49e-6 budget residual exceeded the unchanged 1e-6 validation
+  threshold. The notebook shows the probe separately from the main grid.
+- Verified the updated notebook and saved Plotly surface against the raw
+  measurements. Both earlier full-grid CSV hashes matched. All 79 pytest
+  tests passed.
+
 ## 6 December 2026
 
 - Added optional monetary scaling to the Gurobi baseline. Repeated the full

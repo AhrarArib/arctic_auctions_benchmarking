@@ -92,3 +92,14 @@ def test_monetary_scaling_validates_a_large_market_with_small_budgets() -> None:
     result = solve_gurobi(market, target_mean_budget=100.0, threads=1)
 
     assert_valid_solution(market, result)
+
+
+def test_gurobi_time_limit_keeps_runtime_and_construction_diagnostics() -> None:
+    market = generate_market(bidders=20, goods=5, seed=0)
+    result = solve_gurobi(market, time_limit_seconds=0.0, threads=1)
+
+    assert result.status == GRB.TIME_LIMIT
+    assert result.prices is None
+    assert result.runtime_seconds >= 0
+    assert result.model_build_seconds is not None and result.model_build_seconds > 0
+    assert result.gurobi_peak_memory_gb is not None

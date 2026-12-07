@@ -30,6 +30,7 @@ class GurobiResult:
     runtime_seconds: float
     work: float | None = None
     model_build_seconds: float | None = None
+    gurobi_peak_memory_gb: float | None = None
 
 
 def solve_gurobi(
@@ -39,6 +40,7 @@ def solve_gurobi(
     threads: int | None = None,
     env: gp.Env | None = None,
     target_mean_budget: float | None = None,
+    memory_limit_gb: float | None = None,
 ) -> GurobiResult:
     """Solve Gao and Kroer (2020), Appendix C.1, Equation (24).
 
@@ -82,6 +84,9 @@ def solve_gurobi(
                 model.Params.TimeLimit = time_limit_seconds
             if threads is not None:
                 model.Params.Threads = threads
+            if memory_limit_gb is not None:
+                model.Params.MemLimit = memory_limit_gb
+                model.Params.SoftMemLimit = 0.8 * memory_limit_gb
 
             # Zero-value pairs can be omitted. An unvalued good can remain
             # unsold at zero price, and a buyer valuing nothing keeps all cash.
@@ -115,9 +120,10 @@ def solve_gurobi(
             model.optimize()
 
             status, runtime, work = model.Status, model.Runtime, model.Work
+            peak_memory = model.MaxMemUsed
             if model.SolCount == 0:
                 return GurobiResult(
-                    None, None, None, status, runtime, work, build_seconds,
+                    None, None, None, status, runtime, work, build_seconds, peak_memory,
                 )
 
             allocations = np.array([[x[i, j].X for j in goods] for i in buyers])
@@ -136,4 +142,5 @@ def solve_gurobi(
                 array.setflags(write=False)
             return GurobiResult(
                 prices, allocations, unspent_budgets, status, runtime, work, build_seconds,
+                peak_memory,
             )

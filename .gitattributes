@@ -1,0 +1,5 @@
+# Preserve the recorded benchmark files byte for byte across platforms.
+research/scalability/data/*.csv -text whitespace=cr-at-eol
+research/scalability/data/*.json -text whitespace=cr-at-eol
+research/scalability/*.pdf binary
+research/scalability/graphs/*.html -text -diff

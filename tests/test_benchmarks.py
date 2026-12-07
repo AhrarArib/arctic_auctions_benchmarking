@@ -1,4 +1,7 @@
+import csv
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import gurobipy as gp
 import numpy as np
@@ -6,7 +9,7 @@ import pytest
 from gurobipy import GRB
 
 from arctic_auctions import benchmarks
-from arctic_auctions.benchmarks import FULL, PILOT, ScalabilityGrid, measure_instance
+from arctic_auctions.benchmarks import DENSE, FULL, PILOT, STRESS, ScalabilityGrid, measure_instance
 from arctic_auctions.solvers.gurobi_baseline import GurobiResult
 
 
@@ -86,3 +89,67 @@ def test_runner_preserves_existing_measurements(tmp_path: Path) -> None:
     with pytest.raises(FileExistsError):
         benchmarks.run_grid(PILOT, output)
     assert output.read_text(encoding="utf-8") == "keep me"
+
+
+def test_extended_presets_and_configurable_expansion() -> None:
+    assert len(list(DENSE.instances())) == 363
+    assert len(list(STRESS.instances())) == 30
+    assert DENSE.target_mean_budget == STRESS.target_mean_budget == 100
+    expanded = replace(DENSE, buyers=tuple(range(20, 441, 21)), goods=tuple(range(5, 105, 5)), seed_count=4)
+    assert len(list(expanded.instances())) == 21 * 20 * 4
+
+
+def test_partial_results_survive_interruption_and_resume(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        benchmarks.psutil, "virtual_memory", lambda: SimpleNamespace(total=16e9, available=12e9),
+    )
+    grid = replace(STRESS, buyers=(1000, 2500), goods=(5,))
+    output = tmp_path / "partial.csv"
+
+    def interrupted(measure, kwargs, **limits):
+        if kwargs["buyers"] > 1000:
+            raise KeyboardInterrupt
+        return {"status": "OPTIMAL", "outcome": "success"}
+
+    monkeypatch.setattr(benchmarks, "isolated_attempt", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        benchmarks.run_grid(grid, output)
+    with output.open(newline="", encoding="utf-8") as stream:
+        assert [r["buyers"] for r in csv.DictReader(stream)] == ["1000"]
+    with pytest.raises(ValueError, match="configuration"):
+        benchmarks.run_grid(replace(grid, target_mean_budget=50), output, resume=True)
+
+    called = []
+
+    def completed(measure, kwargs, **limits):
+        called.append(kwargs["buyers"])
+        return {"status": "OPTIMAL", "outcome": "success"}
+
+    monkeypatch.setattr(benchmarks, "isolated_attempt", completed)
+    benchmarks.run_grid(grid, output, resume=True)
+    assert called == [2500]
+    with output.open(newline="", encoding="utf-8") as stream:
+        assert [r["buyers"] for r in csv.DictReader(stream)] == ["1000", "2500"]
+
+
+def test_stress_timeout_is_persisted_and_blocks_only_dominated_cells(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        benchmarks.psutil, "virtual_memory", lambda: SimpleNamespace(total=16e9, available=12e9),
+    )
+    grid = replace(STRESS, buyers=(1000, 2500), goods=(5, 10), memory_limit_gb=4)
+    output = tmp_path / "timeout.csv"
+
+    def mock_attempt(measure, kwargs, **limits):
+        assert limits == {"memory_limit_gb": 4, "wall_limit": 60}
+        if kwargs["goods"] == 10:
+            return {"status": "TIME_LIMIT", "outcome": "solver_failure", "runtime_seconds": 30}
+        return {"status": "OPTIMAL", "outcome": "success"}
+
+    monkeypatch.setattr(benchmarks, "isolated_attempt", mock_attempt)
+    benchmarks.run_grid(grid, output)
+    with output.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert [r["status"] for r in rows] == ["OPTIMAL", "TIME_LIMIT", "OPTIMAL", "SKIPPED"]
+    assert rows[1]["runtime_seconds"] == "30"
+    assert rows[-1]["resource_reason"] == "1000x10: TIME_LIMIT"
+    assert rows[-1]["runtime_seconds"] == ""

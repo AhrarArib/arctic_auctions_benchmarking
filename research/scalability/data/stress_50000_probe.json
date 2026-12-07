@@ -1,0 +1,48 @@
+{
+  "grid": {
+    "buyers": [
+      50000
+    ],
+    "goods": [
+      5
+    ],
+    "seed_count": 1,
+    "time_limit_seconds": 30.0,
+    "first_seed": 0,
+    "target_mean_budget": 100,
+    "memory_limit_gb": 1.25,
+    "progressive": true,
+    "attempt_limit_seconds": 60
+  },
+  "market": {
+    "budget_scenario": "equal",
+    "total_budget": 100.0,
+    "valuation_centre": 10.0,
+    "valuation_spread": 2.0,
+    "supply_per_good": 1.0
+  },
+  "environment": {
+    "python": "3.13.17",
+    "numpy": "2.5.5",
+    "gurobi": [
+      14,
+      0,
+      0
+    ],
+    "os": "Windows-10-10.0.19045-SP0",
+    "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "physical_cores": 6,
+    "logical_cores": 12,
+    "total_memory_gb": 17.099411456
+  },
+  "solver": {
+    "threads": 1,
+    "OptimalityTarget": 1,
+    "BarConvTol": 1e-10,
+    "FeasibilityTol": 1e-09,
+    "OptimalityTol": 1e-09,
+    "validation_tolerance": 1e-06,
+    "native_soft_memory_fraction": 0.8,
+    "host_reserve_gb": 0.75
+  }
+}
